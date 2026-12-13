@@ -23,6 +23,9 @@ enum enManageUsersMenuOptions{
     enFindUser = 5, enMain_Menu = 6
 };
 
+enum enPermissions { enFullAccess = -1, enClient_List = 1, enAddNew_Client = 2, enDelete_Client = 4, enUpdate_Client = 8,
+    enFind_Client = 16,enTransactions_ = 32,enManage_Users = 64 };
+
 struct stClientData
 {
     string AccountNumber, PinCode, Name, Phone;
@@ -37,7 +40,11 @@ struct stUserData
     bool MarkForDelete = false;
 };
 
+stUserData CurrentUser;
+
 void ShowManageUsersMenuScreen();
+bool CheckAccessPermission(enPermissions);
+void ShowAccessDeniedScreen();
 vector <stUserData> LoadUserDataToVector(string);
 void ShowLoginScreen();
 string ReadAccountNumber();
@@ -115,6 +122,13 @@ void ShowClientDataInTable(stClientData CD)
 
 void ShowClientsDataInTableScreen()
 {
+    if
+        (!CheckAccessPermission(enPermissions::enClient_List))
+    {
+        ShowAccessDeniedScreen();
+        return;
+    }
+
     vector <stClientData> vCD = LoadClientDataFromFileToVector(ClientsFile);
 
     cout << "\t\t\t\tClient List (" << vCD.size() << ") Client(s).\n\n";
@@ -278,6 +292,13 @@ void AddNewClients()
 
 void AddNewClientScreen()
 {
+    if
+        (!CheckAccessPermission(enPermissions::enAddNew_Client))
+    {
+        ShowAccessDeniedScreen();
+        return;
+    }
+
     system("cls");
     cout << "--------------------------------------\n\n";
     cout << "\t\tAdd New Clients Screen\n\n";
@@ -300,6 +321,13 @@ void PrintClientData(stClientData c)
 
 void FindClientScreen()
 {
+    if
+        (!CheckAccessPermission(enPermissions::enFind_Client))
+    {
+        ShowAccessDeniedScreen();
+        return;
+    }
+
     vector <stClientData> vCD = LoadClientDataFromFileToVector(ClientsFile);
     stClientData CD;
     cout << "--------------------------------------\n\n";
@@ -387,6 +415,13 @@ string ReadAccountNumber()
 
 void DeleteClientScreen()
 {
+    if
+        (!CheckAccessPermission(enPermissions::enDelete_Client))
+    {
+        ShowAccessDeniedScreen();
+        return;
+    }
+
     cout << "--------------------------------------\n\n";
     cout << "\t\tDelete Client Screen\n\n";
     cout << "--------------------------------------\n\n";
@@ -454,6 +489,13 @@ void UpdateClient(string AN,vector <stClientData> vCD)
 
 void UpdateClientScreen()
 {
+    if
+        (!CheckAccessPermission(enPermissions::enUpdate_Client))
+    {
+        ShowAccessDeniedScreen();
+        return;
+    }
+
     cout << "--------------------------------------\n\n";
     cout << "\t\tUpdate Client Info Screen\n\n";
     cout << "--------------------------------------\n\n";
@@ -670,6 +712,13 @@ short ReadOption(int To)
 
 void ShowTransactionsMenuScreen()
 {
+    if
+        (!CheckAccessPermission(enPermissions::enUpdate_Client))
+    {
+        ShowAccessDeniedScreen();
+        return;
+    }
+
     system("cls");
     cout << "====================================================\n\n";
     cout << "\t\t\t  Transactions Menu Screen\n\n";
@@ -684,6 +733,7 @@ void ShowTransactionsMenuScreen()
 
 void ShowMainMenuScreen()
 {
+
     system("cls");
     cout << "====================================================\n\n";
     cout << "\t\t\t  Main Menu Screen\n\n";
@@ -802,23 +852,9 @@ int AllowPermissionOrNot(int NumOfOption, string message)
         return NumOfOption;
 }
 
-int ReadLimitPermissionsAccess()
-{
-    int PermissionCode = 0;
-
-    PermissionCode |= AllowPermissionOrNot(1, "[1] Show Client List? y/n?");
-    PermissionCode |= AllowPermissionOrNot(2, "[2] Add New Client? y/n?");
-    PermissionCode |= AllowPermissionOrNot(3, "[3] Delete Client? y/n?");
-    PermissionCode |= AllowPermissionOrNot(4, "[4] Update Client Info? y/n?");
-    PermissionCode |= AllowPermissionOrNot(5, "[5] Find Client? y/n?");
-    PermissionCode |= AllowPermissionOrNot(6, "[6] Transactions? y/n?");
-    PermissionCode |= AllowPermissionOrNot(7, "[7] Manage User? y/n?");
-    
-    return PermissionCode;
-}
-
 int ReadPermissions()
 {
+	int Permissions = 0;
     char FullAccess = 'n';
 
     cout << "Do you want to give this user full access ? y/n?\n";
@@ -826,8 +862,61 @@ int ReadPermissions()
 
     if (tolower(FullAccess) == 'y')
         return -1;
-    else
-        return ReadLimitPermissionsAccess();
+    
+    cout << "[1] Show Client List? y/n?";
+	cin >> FullAccess;
+
+    if(tolower(FullAccess) == 'y')
+		Permissions += enPermissions::enClient_List;
+
+    cout << "[2] Add New Client? y/n?";
+	cin >> FullAccess;
+
+	if (tolower(FullAccess) == 'y')
+    		Permissions += enPermissions::enAddNew_Client;
+
+	cout << "[3] Delete Client? y/n?";
+	cin >> FullAccess;  
+
+	if (tolower(FullAccess) == 'y')
+		Permissions += enPermissions::enDelete_Client;
+
+	cout << "[4] Update Client Info? y/n?";
+	cin >> FullAccess;
+
+	if (tolower(FullAccess) == 'y')
+		Permissions += enPermissions::enUpdate_Client;  
+
+	cout << "[5] Find Client? y/n?";    
+	cin >> FullAccess;
+
+	if (tolower(FullAccess) == 'y')
+		Permissions += enPermissions::enFind_Client;
+
+	cout << "[6] Transactions? y/n?";   
+	cin >> FullAccess;  
+
+	if (tolower(FullAccess) == 'y')
+		Permissions += enPermissions::enTransactions_;
+
+	cout << "[7] Manage User? y/n?";    
+	cin >> FullAccess;
+
+	if (tolower(FullAccess) == 'y')
+		Permissions += enPermissions::enManage_Users;
+
+	return Permissions;
+}
+
+bool CheckAccessPermission(enPermissions Option)
+{
+    if(CurrentUser.Permissions == enPermissions::enFullAccess)
+		return true;
+
+	if((CurrentUser.Permissions & Option) == Option)
+		return true;
+
+	return false;
 }
 
 stUserData ReadNewUser()
@@ -913,7 +1002,7 @@ string ReadName()
     return Name;
 }
 
-bool FindUserUsingName(string Name, vector <stUserData> vUD, stUserData& UD)
+bool FindUserUsingNameAndPassword(string Name, vector <stUserData> vUD, stUserData& UD)
 {
     for (stUserData& ud : vUD)
     {
@@ -939,7 +1028,7 @@ void ShowFindUserScreen()
 
     string Name = ReadName();
 
-    if (FindUserUsingName(Name, vUD, UD))
+    if (FindUserUsingNameAndPassword(Name, vUD, UD))
         PrintUserData(UD);
     else
         cout << "The User with Name [" << Name << "] not found!";
@@ -988,7 +1077,7 @@ void DeleteUser(vector <stUserData>& vUD, string Name)
         return;
     }
 
-    if (FindUserUsingName(Name, vUD, UD))
+    if (FindUserUsingNameAndPassword(Name, vUD, UD))
     {
 
         PrintUserData(UD);
@@ -1040,7 +1129,7 @@ void UpdateUser(vector <stUserData>& vUD, string Name)
 {
     stUserData UD;
 
-    if (FindUserUsingName(Name, vUD, UD))
+    if (FindUserUsingNameAndPassword(Name, vUD, UD))
     {
 
         PrintUserData(UD);
@@ -1128,6 +1217,13 @@ void PerformManageMenuOptions(enManageUsersMenuOptions Option)
 
 void ShowManageUsersMenuScreen()
 {
+    if
+        (!CheckAccessPermission(enPermissions::enManage_Users))
+    {
+        ShowAccessDeniedScreen();
+        return;
+    }
+
     system("cls");
     cout << "====================================================\n\n";
     cout << "\t\t\t  Manage Users Screen\n\n";
@@ -1142,17 +1238,17 @@ void ShowManageUsersMenuScreen()
     PerformManageMenuOptions((enManageUsersMenuOptions)ReadOption(6));
 }
 
+void ShowAccessDeniedScreen()
+{
+	cout << "--------------------------------------\n\n";
+	cout << "\t\tAccess Denied Screen\n\n";
+	cout << "--------------------------------------\n\n";
+	cout << "You don't have permission to access this option.\n";
+}
+
 void PerformMainMenuOptions(enMainMenuOptions MainMenuOption)
 {
-    //if (UD.Permissions & (int)MainMenuOption)
-    //
-    //    cout << "____________________________________\n";
-    //    cout << "Access Denied,\n";
-    //    cout << "You dont Have Permission To Do this,\n";
-    //    cout << "Please Contact Your Admin.\n";
-    //    cout << "____________________________________";
-    //}
-    {
+    
         switch (MainMenuOption)
         {
         case enMainMenuOptions::enListClients:
@@ -1211,7 +1307,6 @@ void PerformMainMenuOptions(enMainMenuOptions MainMenuOption)
             break;
         }
         }
-    }
 }
 
 vector <stUserData> LoadUserDataToVector(string FileName)
@@ -1242,14 +1337,15 @@ vector <stUserData> LoadUserDataToVector(string FileName)
     return vUD;
 }
 
-bool FindUserAndPassToLogin(string FileName,stUserData Data)
+bool FindUserAndPassToLogin(string Name,string Password,stUserData& User)
 {
-    vector <stUserData> vUD = LoadUserDataToVector(FileName);
+    vector <stUserData> vUD = LoadUserDataToVector(UsersFile);
 
     for (stUserData& ud : vUD)
     {
-        if (ud.Name == Data.Name && ud.Password == Data.Password)
+        if (ud.Name == Name && ud.Password == Password)
         {
+			User = ud;
             return true;
         }
     }
@@ -1257,42 +1353,42 @@ bool FindUserAndPassToLogin(string FileName,stUserData Data)
     return false;
 }
 
-bool IsAValidInfo(stUserData Data)
+bool LoadUserInfo(string Name, string Password)
 {
-    return FindUserAndPassToLogin(UsersFile, Data);
+    if(FindUserAndPassToLogin(Name, Password, CurrentUser))
+    {
+        return true;
+    }
+    return false;
 }
 
 void ShowLoginScreen()
 {
-    system("cls");
-    cout << "====================================================\n\n";
-    cout << "\t\t\t  Login Screen\n\n";
-    cout << "====================================================\n\n";
+	bool LoginFailed = false;
+	string Name, Password;
 
-    stUserData UserData;
-
-    cout << "Enter User Name : ";
-    cin >> UserData.Name;
-
-    cout << "Enter the password : ";
-    cin >> UserData.Password;
-
-    while (!IsAValidInfo(UserData))
+    do
     {
         system("cls");
-
         cout << "====================================================\n\n";
         cout << "\t\t\t  Login Screen\n\n";
         cout << "====================================================\n\n";
 
-        cout << "User or Password is not true\n";
+		if (LoginFailed)
+		{
+			cout << "Invalid User Name or Password, please try again.\n\n";
+		}
 
         cout << "Enter User Name : ";
-        cin >> UserData.Name;
+        cin >> Name;
 
         cout << "Enter the password : ";
-        cin >> UserData.Password;
-    }
+        cin >> Password;
+
+        LoginFailed = !LoadUserInfo(Name, Password);
+
+    } while (LoginFailed);
+   
     
         ShowMainMenuScreen();
 
