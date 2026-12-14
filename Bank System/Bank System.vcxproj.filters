@@ -18,5 +18,8 @@
     <ClCompile Include="Bank System.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ATMSystem.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>
